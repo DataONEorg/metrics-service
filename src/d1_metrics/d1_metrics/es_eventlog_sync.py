@@ -189,7 +189,7 @@ def performRegularPortalCollectionQueryChecks(fields=None, mode=None):
     return portalDict
 
 
-def querySolr(url, query_string="*:*", wt="json", rows="1", fl=''):
+def querySolr(url=None, query_string="*:*", wt="json", rows="1", fl=''):
     """
     Client to query solr
     :param url:
@@ -573,7 +573,7 @@ def getPIDRecords(pid_sub_list, seriesId, operation):
             }
         }
 
-    return metrics_elastic_search.getRawSearches(index="eventlog-*", q=query, must_not_q=must_not_query, limit=9999999)
+    return metrics_elastic_search.getRawSearches(index="eventlog-*", q=query, must_not_q=must_not_query, limit=9999999, request_timeout=120)
 
 
 def testSetUP():

@@ -460,7 +460,7 @@ class MetricsElasticSearch(object):
     self._L.info("query=" + json.dumps(search_body))
     try:
       self._L.info("retrieving events...")
-      data = self._getQueryResults(index=index, search_body=search_body, limit=limit, rawSearches=True, request_timeout=30)
+      data = self._getQueryResults(index=index, search_body=search_body, limit=limit, rawSearches=True, request_timeout=request_timeout)
       return data
 
     except Exception as e:
