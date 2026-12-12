@@ -165,7 +165,7 @@ def esComputeSessions(args):
   _L = logging.getLogger(sys._getframe().f_code.co_name + "()")
   elastic = metricselasticsearch.MetricsElasticSearch(args.config)
   elastic.connect()
-  elastic.computeSessions(dry_run=args.dryrun)
+  elastic.computeSessions(dry_run=args.dryrun, date_start=args.datestart)
 
 
 def main():

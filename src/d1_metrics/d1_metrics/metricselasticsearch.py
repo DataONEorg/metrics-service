@@ -552,7 +552,17 @@ class MetricsElasticSearch(object):
     return results, naggregates
 
 
-  def countUnprocessedEvents(self, index_name=None):
+  def _addDateStart(self, search_body, date_start):
+    '''
+    Limit a search to events logged at or after date_start, when it is set.
+    '''
+    if date_start is not None:
+      search_body["query"]["bool"]["must"].append(
+        {"range": {MetricsElasticSearch.F_DATELOGGED: {"gte": date_start}}}
+      )
+
+
+  def countUnprocessedEvents(self, index_name=None, date_start=None):
     '''
     Count the number of events that have no sessionId.
 
@@ -585,6 +595,7 @@ class MetricsElasticSearch(object):
     }
     if index_name is None:
       index_name = self.indexname
+    self._addDateStart(search_body, date_start)
     try:
       results = self._es.search(index=index_name, body=search_body)
       count = results["hits"]["total"]
@@ -628,7 +639,7 @@ class MetricsElasticSearch(object):
       yield next_session_id
 
 
-  def getFirstUnprocessedEventDatetime(self, index_name=None):
+  def getFirstUnprocessedEventDatetime(self, index_name=None, date_start=None):
     '''
     Returns the datetime of the oldest read event with no session information.
 
@@ -667,6 +678,7 @@ class MetricsElasticSearch(object):
     }
     if index_name is None:
       index_name = self.indexname
+    self._addDateStart(search_body, date_start)
     try:
       results = self._es.search(index=index_name, body=search_body)
       esvalue = results["aggregations"]["min_timestamp"]["value"] or None
@@ -790,7 +802,7 @@ class MetricsElasticSearch(object):
     return live_sessions
 
 
-  def getNewEvents(self, index_name=None, batch_size=BATCH_SIZE):
+  def getNewEvents(self, index_name=None, batch_size=BATCH_SIZE, date_start=None):
     '''
     Get a batch of events that are not associated with a session
     Args:
@@ -827,6 +839,7 @@ class MetricsElasticSearch(object):
         }
       }]
     }
+    self._addDateStart(search_body, date_start)
     try:
       results = self._es.search(index=index_name, body=search_body)
       if results["hits"]["hits"] is None:
@@ -1017,7 +1030,8 @@ class MetricsElasticSearch(object):
 
   def computeSessions(self,
                       index_name=None,
-                      dry_run=False):
+                      dry_run=False,
+                      date_start=None):
     '''
     Updates event records with session a session id.
 
@@ -1041,7 +1055,7 @@ class MetricsElasticSearch(object):
     self._es.indices.refresh(index_name)
 
     # Determine how much work to do
-    unprocessed_count = self.countUnprocessedEvents(index_name)
+    unprocessed_count = self.countUnprocessedEvents(index_name, date_start=date_start)
     self._L.info("Unprocessed events = %d", unprocessed_count)
     total_batches = unprocessed_count / batch_size + bool(unprocessed_count % batch_size)
     self._L.info("Number of batches = %d at %d per batch", total_batches, batch_size)
@@ -1054,7 +1068,7 @@ class MetricsElasticSearch(object):
 
       # find the first event with no session info computed
       # mark is a datetime
-      mark = self.getFirstUnprocessedEventDatetime(index_name)
+      mark = self.getFirstUnprocessedEventDatetime(index_name, date_start=date_start)
       if mark is None:
         self._L.info("Completed computeSessions.")
         return 0
@@ -1065,7 +1079,7 @@ class MetricsElasticSearch(object):
       self._L.debug(json.dumps(live_sessions))
 
       # get a batch of events to process
-      new_events = self.getNewEvents(index_name, batch_size)
+      new_events = self.getNewEvents(index_name, batch_size, date_start=date_start)
 
       # Process the events by assigning them to existing sessions or starting new sessions.
       self._processNewEvents(index_name=index_name, new_events=new_events, live_sessions=live_sessions)
