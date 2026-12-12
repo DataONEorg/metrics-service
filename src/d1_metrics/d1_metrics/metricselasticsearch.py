@@ -157,6 +157,7 @@ class MetricsElasticSearch(object):
     for key, value in iter(self._config.items()):
       self._config[key] = config.get(CONFIG_ELASTIC_SECTION, key, fallback=value)
     self._config["port"] = int(self._config["port"])
+    self._config["request_timeout"] = int(self._config["request_timeout"])
     return self._config
 
 
