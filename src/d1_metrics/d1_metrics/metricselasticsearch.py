@@ -181,7 +181,7 @@ class MetricsElasticSearch(object):
     settings = {"host": self._config["host"],
                 "port": self._config["port"],
                 }
-    self._es = Elasticsearch([settings,])
+    self._es = Elasticsearch([settings,], timeout=int(self._config["request_timeout"]))
 
 
   def getInfo(self, show_mappings=False):
